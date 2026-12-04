@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { Fragment, useEffect, useState } from "react";
 import { GoalNet } from "@/components/GoalNet";
+import { ResultPopup } from "@/components/ResultPopup";
 import { useStore } from "@/components/store";
 import { TeamPanel } from "@/components/Team";
 import { Change, DataNote, Shirt } from "@/components/ui";
@@ -163,6 +164,7 @@ export default function Shootout() {
           )}
           {match.done ? (
             <div className="verdict">
+              <ResultPopup key={match.id} you={score.you} them={score.them} onAgain={canStart ? () => fresh(match.window) : undefined} />
               <h2>{score.you > score.them ? "You win" : score.you < score.them ? "Computer wins" : "Draw"}</h2>
               <p>Played on {longDate(match.date!)}. {WINDOW_NAMES[match.window]}.</p>
               {canStart ? (
