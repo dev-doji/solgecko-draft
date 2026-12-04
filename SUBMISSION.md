@@ -10,7 +10,7 @@
 
 **One line:** Fantasy football where your players are assets that trade as tokens on Solana.
 
-**What it is:** Pick a five-a-side squad from tokenized stocks, ETFs and gold, pre-IPO tokens and meme coins, and score points from the week's real price moves: goals for rises, cards for falls, with a captain who counts double. Between gameweeks, play a Penalty Shootout against the computer on a secret past day, with ten picks mixed from all four classes, and climb the leaderboard. Friends can run private leagues, free or staked in devnet SOL.
+**What it is:** Pick a five-a-side squad from tokenized stocks, ETFs and gold, pre-IPO tokens and meme coins, and score points from the week's real price moves: goals for rises, cards for falls, with a captain who counts double. Between gameweeks, play a Penalty Shootout against the computer on a secret past day, with ten picks mixed from all four classes, at four difficulty levels or against a friend, and climb the leaderboard. It installs on a phone like an app. Friends can run private leagues, free or staked in devnet SOL.
 
 **Why it matters:** Millions of tokens sit beyond the top 100, including tokenized stocks, funds and commodities. A game gives people a reason to look at them and learn how they move, without buying any.
 

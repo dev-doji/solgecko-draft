@@ -63,6 +63,16 @@ const SCHEMA = [
     slot text,
     created_at timestamptz NOT NULL DEFAULT now())`,
   `CREATE UNIQUE INDEX IF NOT EXISTS shootouts_slot ON shootouts (team_id, slot)`,
+  `CREATE TABLE IF NOT EXISTS duels (
+    code text PRIMARY KEY,
+    host_id text NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+    guest_id text REFERENCES teams(id) ON DELETE CASCADE,
+    time_window text NOT NULL,
+    data jsonb NOT NULL,
+    host_picks jsonb,
+    guest_picks jsonb,
+    listed boolean NOT NULL DEFAULT false,
+    created_at timestamptz NOT NULL DEFAULT now())`,
   `CREATE TABLE IF NOT EXISTS purchases (
     signature text PRIMARY KEY,
     team_id text NOT NULL REFERENCES teams(id) ON DELETE CASCADE,

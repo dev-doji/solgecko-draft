@@ -1,24 +1,18 @@
 "use client";
 import Link from "next/link";
-import { Fragment, useEffect, useState } from "react";
-import { GoalNet } from "@/components/GoalNet";
+import { useEffect, useState } from "react";
 import { ResultPopup } from "@/components/ResultPopup";
+import { Scoreboard } from "@/components/Scoreboard";
+import { SquadPicker } from "@/components/SquadPicker";
+import { WINDOW_NAMES } from "@/components/duel";
 import { useStore } from "@/components/store";
 import { TeamPanel } from "@/components/Team";
-import { Change, DataNote, Shirt } from "@/components/ui";
+import { DataNote } from "@/components/ui";
 import type { status as Status, View } from "@/lib/arcade";
-import { STOCK } from "@/lib/data";
-import { ASSET_NAMES, BUDGET, FREE_PER_DAY, KICKS, TAKERS, tally, type Asset, type Level, type Window } from "@/lib/shootout";
+import { BUDGET, FREE_PER_DAY, KICKS, LEVELS, TAKERS, tally, type Level, type Window } from "@/lib/shootout";
 
 type State = Awaited<ReturnType<typeof Status>>;
 
-const PAGE = 8;
-const WINDOW_NAMES: Record<Window, string> = {
-  day: "Whole session (14:00–21:00 UTC)",
-  open: "Opening hour (14:00 UTC)",
-  mid: "Midday hour (17:00 UTC)",
-  close: "Last hour (20:00 UTC)",
-};
 const longDate = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const shortDate = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -37,10 +31,6 @@ export default function Shootout() {
   const [state, setState] = useState<State | null>(null);
   const [match, setMatch] = useState<View | null>(null);
   const [level, setLevel] = useState<Level>("easy");
-  const [picks, setPicks] = useState<string[]>([]);
-  const [query, setQuery] = useState("");
-  const [kind, setKind] = useState<Asset | "all">("all");
-  const [page, setPage] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -63,10 +53,6 @@ export default function Shootout() {
 
   const fresh = (window: Window) =>
     run(async () => {
-      setPicks([]);
-      setQuery("");
-      setPage(0);
-      setKind("all");
       await act({ action: "deal", window });
     });
 
@@ -99,23 +85,7 @@ export default function Shootout() {
   const canStart = !!state.passUntil || left > 0;
 
   const started = !match.pool.length;
-  const stock = Object.fromEntries(match.pool.map((s) => [s.ticker, s]));
-  const spent = picks.reduce((n, t) => n + (stock[t]?.cost ?? 0), 0);
-  const affordable = (t: string) => {
-    const cheapest = match.pool.filter((s) => s.ticker !== t && !picks.includes(s.ticker)).map((s) => s.cost).sort((a, b) => a - b);
-    const rest = cheapest.slice(0, TAKERS - picks.length - 1).reduce((a, b) => a + b, 0);
-    return picks.length < TAKERS && spent + stock[t].cost + rest <= BUDGET;
-  };
-  const toggle = (t: string) => setPicks((p) => (p.includes(t) ? p.filter((x) => x !== t) : affordable(t) ? [...p, t] : p));
-  const nameOf = (s: View["pool"][number]) => s.name ?? STOCK[s.ticker]?.name ?? "";
-  const needle = query.trim().toLowerCase();
-  const pool = match.pool
-    .filter((s) => kind === "all" || s.kind === kind)
-    .filter((s) => !needle || `${s.ticker} ${nameOf(s)}`.toLowerCase().includes(needle))
-    .sort((a, b) => b.cost - a.cost || b.form - a.form);
-  const pages = Math.max(1, Math.ceil(pool.length / PAGE));
   const score = tally(match.shots);
-  const last = match.shots.at(-1);
 
   return (
     <div className="page shootout">
@@ -138,30 +108,12 @@ export default function Shootout() {
           <Link href="/leaderboard?game=shootout">Shootout leaderboard</Link>
         </p>
       </div>
+      <p><Link href="/shootout/duel" className="btn ghost">Play a friend instead ↗</Link></p>
       <p role="alert">{error}</p>
 
       {started ? (
         <div className="arena">
-          <p className="scoreline" role="status">You <b>{score.you}</b> – <b>{score.them}</b> {match.level === "pro" ? "Pro" : "Easy"} computer</p>
-          <ol className="dots" aria-label="Kicks taken">
-            {Array.from({ length: Math.max(KICKS, match.done ? match.shots.length : match.shots.length + 1) }, (_, i) => {
-              const s = match.shots[i];
-              const mark = !s ? "todo" : s.winner ?? "miss";
-              const word = { todo: "to come", miss: "no goal", you: "your goal", them: "computer goal" }[mark];
-              return <li key={i} className={mark}><span className="sr">Kick {i + 1}: {word}</span>{mark === "you" ? "✓" : mark === "them" ? "✕" : i + 1}</li>;
-            })}
-          </ol>
-          {last && (
-            <div key={match.shots.length} className={`reveal ${last.winner ?? "level"}`} aria-live="polite">
-              {last.winner && <GoalNet />}
-              <p><b>{last.winner === "you" ? "Goal! You score" : last.winner === "them" ? "Computer scores" : "Level, no goal"}</b></p>
-              <div>
-                <span><small>Your pick</small><b>{last.you}</b><Change pct={last.yours} /></span>
-                <i aria-hidden="true">vs</i>
-                <span><small>Computer</small><b>{last.them}</b><Change pct={last.theirs} /></span>
-              </div>
-            </div>
-          )}
+          <Scoreboard shots={match.shots} done={match.done} opponent={`${LEVELS[match.level!].name} computer`} />
           {match.done ? (
             <div className="verdict">
               <ResultPopup key={match.id} you={score.you} them={score.them} onAgain={canStart ? () => fresh(match.window) : undefined} />
@@ -197,70 +149,19 @@ export default function Shootout() {
               </select>
             </label>
             <label>
-              <span>Opponent</span>
+              <span>Difficulty</span>
               <select value={level} onChange={(e) => setLevel(e.target.value as Level)}>
-                <option value="easy">Easy: picks at random</option>
-                <option value="pro" disabled={!state.passUntil}>Pro: gets tips{state.passUntil ? "" : " (season pass)"}</option>
+                {Object.entries(LEVELS).map(([value, l]) => (
+                  <option key={value} value={value} disabled={l.pass && !state.passUntil}>
+                    {l.name}: {l.tips ? `${l.tips} tipped picks` : "picks at random"}{l.pass && !state.passUntil ? " (season pass)" : ""}
+                  </option>
+                ))}
               </select>
             </label>
           </div>
-          {level === "pro" && <p className="note">Fair warning: Pro is told some assets that did well that day, and puts up to three of them in its first five.</p>}
-          <ol className="takers" aria-label="Your kick takers, in order">
-            {Array.from({ length: TAKERS }, (_, i) => (
-              <li key={i}>
-                {picks[i] ? (
-                  <button type="button" aria-label={`Remove ${picks[i]} from kick ${i + 1}`} onClick={() => toggle(picks[i])}>
-                    <Shirt text={String(i + 1)} className={i < KICKS ? "" : "sudden"} /><b>{picks[i]}</b>
-                  </button>
-                ) : (
-                  <span><Shirt text={String(i + 1)} className="ghost" /><small>{i < KICKS ? "Pick" : "Sudden"}</small></span>
-                )}
-              </li>
-            ))}
-          </ol>
-          <div className="go">
-            <b className="money">${BUDGET - spent} left</b>
-            <button type="button" className="btn" disabled={busy || picks.length !== TAKERS}
-              onClick={() => run(() => act({ action: "start", id: match.id, picks, level }))}>
-              {picks.length === TAKERS ? "Start the shootout ↗" : `Choose ${TAKERS - picks.length} more`}
-            </button>
-          </div>
-          <div className="filters">
-            <label>
-              <span>Asset type</span>
-              <select value={kind} onChange={(e) => { setKind(e.target.value as Asset | "all"); setPage(0); }}>
-                <option value="all">All four</option>
-                {Object.entries(ASSET_NAMES).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
-              </select>
-            </label>
-            <label>
-              <span>Search name or ticker</span>
-              <input type="search" value={query} onChange={(e) => { setQuery(e.target.value); setPage(0); }} />
-            </label>
-          </div>
-          <p className="note">The % is how each one did over the 5 days <em>before</em> the secret day. The $ is what it costs from your budget.</p>
-          <ul className="choices">
-            {pool.slice(page * PAGE, (page + 1) * PAGE).map((s, i, shown) => (
-              <Fragment key={s.ticker}>
-              {s.cost !== shown[i - 1]?.cost && <li className="tier">${s.cost} picks</li>}
-              <li>
-                <button type="button" aria-pressed={picks.includes(s.ticker)} disabled={!picks.includes(s.ticker) && !affordable(s.ticker)} onClick={() => toggle(s.ticker)}>
-                  <span><b>{s.ticker}</b><small>{kind === "all" ? `${ASSET_NAMES[s.kind]} · ${nameOf(s)}` : nameOf(s)}</small></span>
-                  <Change pct={s.form} />
-                  <b className="money">${s.cost}</b>
-                </button>
-              </li>
-              </Fragment>
-            ))}
-          </ul>
-          {pages > 1 && (
-            <nav className="pager" aria-label="Asset pages">
-              <button type="button" className="round" aria-label="Previous page" disabled={page === 0} onClick={() => setPage(page - 1)}>←</button>
-              <span>Page {page + 1} of {pages}</span>
-              <button type="button" className="round" aria-label="Next page" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>→</button>
-            </nav>
-          )}
-          {!pool.length && <p className="status">Nothing matches that search.</p>}
+          {LEVELS[level].tips > 0 && <p className="note">Fair warning: {LEVELS[level].name} is told some assets that did well that day, and puts up to {LEVELS[level].tips} of them in its first five.</p>}
+          <SquadPicker key={match.id} pool={match.pool} busy={busy} label="Start the shootout ↗"
+            onSubmit={(picks) => run(() => act({ action: "start", id: match.id, picks, level }))} />
         </>
       )}
 
@@ -271,7 +172,7 @@ export default function Shootout() {
           {state.history.map((m) => (
             <li key={m.id}>
               <b>{m.you > m.them ? "Won" : m.you < m.them ? "Lost" : "Drew"} {m.you}–{m.them}</b>
-              <span>{m.level === "pro" ? "Pro" : "Easy"} · {shortDate(m.date)} · {WINDOW_NAMES[m.window]}</span>
+              <span>{LEVELS[m.level].name} · {shortDate(m.date)} · {WINDOW_NAMES[m.window]}</span>
             </li>
           ))}
         </ul>

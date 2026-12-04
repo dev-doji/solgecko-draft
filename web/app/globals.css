@@ -428,3 +428,5 @@ form { display: flex; flex-direction: column; gap: 10px; }
 @keyframes result-shake { 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
 @keyframes result-bounce { 0% { transform: scale(0) rotate(-25deg); } 60% { transform: scale(1.3) rotate(8deg); } }
 @media (prefers-reduced-motion: reduce) { .confetti { display: none; } .result-card, .result.lost .result-card, .result-icon { animation: none; } }
+.shootout .rows li { flex-wrap: wrap; }
+.shootout .rows a { margin-left: auto; min-height: 44px; display: inline-flex; align-items: center; }

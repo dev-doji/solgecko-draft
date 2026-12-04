@@ -7,7 +7,6 @@ export const TAKERS = 10; // five for the kicks, five more for sudden death
 export const BUDGET = 60;
 export const FREE_PER_DAY = 5;
 export const POINTS = { won: 3, drawn: 1, lost: 0 } as const; // shootout leaderboard
-export const TIPS = 3; // how many of the Pro computer's five come from the day's better half
 
 /** Paid in devnet SOL, which is test money. */
 export const PRODUCTS = {
@@ -15,7 +14,14 @@ export const PRODUCTS = {
   pass: { name: "Season pass", lamports: 30_000_000, matches: 0 }, // 30 days, unlimited
 } as const;
 export type Product = keyof typeof PRODUCTS;
-export type Level = "easy" | "pro";
+/** `tips`: how many of the computer's first five it takes from those that did better than most that day. */
+export const LEVELS = {
+  easy: { name: "Easy", tips: 0, pass: false },
+  medium: { name: "Medium", tips: 3, pass: false },
+  hard: { name: "Hard", tips: 4, pass: false },
+  pro: { name: "Pro", tips: 5, pass: true }, // needs a season pass
+} as const;
+export type Level = keyof typeof LEVELS;
 
 export const WINDOWS = ["day", "open", "mid", "close"] as const;
 export type Window = (typeof WINDOWS)[number];
@@ -97,24 +103,37 @@ export function affordable(m: Match, picks: string[], ticker: string, taken: str
   return chosen.length <= TAKERS && spent(m, chosen) + rest <= BUDGET;
 }
 
-/**
- * The computer takes ten you did not pick, inside the same budget. Easy picks at random.
- * Pro is tipped off: up to TIPS of its first five come from those that did better than most that day.
- * Both sides kick in order; places six to ten are sudden death.
- */
-export function pairs(m: Match, picks: string[], level: Level = "easy", random: Random = Math.random): Pair[] {
-  if (picks.length !== TAKERS || new Set(picks).size !== TAKERS || picks.some((p) => !(p in m.moves))) {
+/** A squad is ten different assets that traded then, inside the budget. */
+export function check(m: Match, picks: string[]) {
+  if (picks.length !== TAKERS || new Set(picks).size !== TAKERS || picks.some((p) => !Object.hasOwn(m.moves, p))) {
     throw new Error(`Pick ${TAKERS} different assets that traded then.`);
   }
   if (spent(m, picks) > BUDGET) throw new Error("Over budget.");
+}
+
+/** Two people's squads, kick by kick in order. Both may hold the same asset; that kick is level. */
+export function play(m: Match, mine: string[], theirs: string[]): Shot[] {
+  const shots: Shot[] = [];
+  while (!over(shots, mine.length)) shots.push(shoot(m, { you: mine[shots.length], them: theirs[shots.length] }));
+  return shots;
+}
+
+/**
+ * The computer takes ten you did not pick, inside the same budget. Easy picks at random.
+ * Higher levels are tipped off, as set in LEVELS.
+ * Both sides kick in order; places six to ten are sudden death.
+ */
+export function pairs(m: Match, picks: string[], level: Level = "easy", random: Random = Math.random): Pair[] {
+  check(m, picks);
   const free = shuffle(Object.keys(m.moves).filter((t) => !picks.includes(t)), random);
   const theirs: string[] = [];
   const take = (from: string[], upTo: number) => {
     for (const t of from) if (theirs.length < upTo && !theirs.includes(t) && affordable(m, theirs, t, picks)) theirs.push(t);
   };
-  if (level === "pro") {
+  const { tips } = LEVELS[level];
+  if (tips) {
     const half = Object.values(m.moves).sort((a, b) => b - a)[Math.floor(Object.keys(m.moves).length / 2)];
-    take(free.filter((t) => m.moves[t] > half), TIPS);
+    take(free.filter((t) => m.moves[t] > half), tips);
   }
   take(free, TAKERS);
   // A small pool may leave nothing that fits the budget. Then the computer takes the cheapest left.

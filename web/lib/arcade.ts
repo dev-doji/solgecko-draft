@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import type { Db } from "./db.ts";
 import { Rejected, type Team } from "./service.ts";
 import {
-  FREE_PER_DAY, match, over, pairs, POINTS, PRODUCTS, shoot, shuffle, tally, WINDOWS,
+  FREE_PER_DAY, LEVELS, match, over, pairs, POINTS, PRODUCTS, shoot, shuffle, tally, WINDOWS,
   type Asset, type Day, type Level, type Match, type Pair, type Product, type Shot, type Window,
 } from "./shootout.ts";
 
@@ -29,11 +29,14 @@ function view(r: Row): View {
   const done = started && over(r.shots, r.pairs!.length);
   return {
     id: r.id, window: r.time_window, level: r.level, picks: r.picks ?? [], shots: r.shots, done,
-    pool: started ? [] : Object.keys(r.data.moves).map((ticker) => ({ ticker, kind: r.data.kinds?.[ticker] ?? "stocks", name: r.data.names?.[ticker] ?? null, form: r.data.form[ticker], cost: r.data.cost[ticker] })),
+    pool: started ? [] : poolOf(r.data),
     next: started && !done ? r.pairs![r.shots.length].you : null,
     date: done ? r.data.date : null,
   };
 }
+
+export const poolOf = (m: Match) =>
+  Object.keys(m.moves).map((ticker) => ({ ticker, kind: m.kinds?.[ticker] ?? "stocks", name: m.names?.[ticker] ?? null, form: m.form[ticker], cost: m.cost[ticker] }));
 
 const own = async (db: Db, team: Team, id: unknown) => {
   const [row] = await db.query<Row>(`SELECT * FROM shootouts WHERE id = $1 AND team_id = $2`, [String(id), team.id]);
@@ -115,14 +118,14 @@ export async function deal(db: Db, team: Team, days: Day[], window: unknown, ran
 export async function start(db: Db, team: Team, id: unknown, picks: unknown, level: unknown, now = Date.now()) {
   const row = await own(db, team, id);
   if (row.pairs) throw new Rejected("That match has already started.", 409);
-  if (level !== "easy" && level !== "pro") throw new Rejected("Choose an opponent.");
+  if (typeof level !== "string" || !Object.hasOwn(LEVELS, level)) throw new Rejected("Choose an opponent.");
   const state = await status(db, team, now);
-  if (level === "pro" && !state.passUntil) throw new Rejected("The Pro opponent needs a season pass.", 402);
+  if (LEVELS[level as Level].pass && !state.passUntil) throw new Rejected("The Pro opponent needs a season pass.", 402);
   if (!Array.isArray(picks) || !picks.every((p): p is string => typeof p === "string")) throw new Rejected("Choose your squad.");
 
   let list: Pair[];
   try {
-    list = pairs(row.data, picks, level);
+    list = pairs(row.data, picks, level as Level);
   } catch (e) {
     throw new Rejected((e as Error).message);
   }

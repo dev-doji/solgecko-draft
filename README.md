@@ -7,10 +7,15 @@ Fantasy football, played with assets that trade as tokens on Solana.
 ## What you can do
 
 - **Weekly game.** Draft five starters and five substitutes within a fantasy budget, mixing tokenized stocks, ETFs, gold and commodities, pre-IPO tokens and meme coins, pick a captain, and score football-style points from the week's price moves.
-- **Penalty Shootout.** Your ten against the computer's ten on a secret past day, mixed from all four asset classes: five kicks, then sudden death. Five free matches a day, with a leaderboard.
+- **Penalty Shootout.** Your ten against the computer's ten on a secret past day, mixed from all four asset classes: five kicks, then sudden death. Four difficulty levels, five free matches a day, with a leaderboard.
+- **Play a friend.** Send a challenge link or take an open one; each side picks ten without seeing the other's.
 - **Private leagues.** Free, or staked in devnet SOL through an escrow program.
 - **Market home page.** Prices, four-week charts and breakdowns for each asset class.
 - **Asset pages.** A table of every asset; each has up to a year of price history, performance by period, and a link to its CoinGecko page.
+
+## Install it on a phone
+
+SolGecko is a web app you can install. Android (Chrome): menu → **Install app**. iPhone (Safari): Share → **Add to Home Screen**. It needs a connection to play.
 
 ## Setup
 
