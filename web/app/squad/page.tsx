@@ -81,6 +81,7 @@ export default function Squad() {
               ) : (
                 <>
                   <h3>{id} · {STOCK[id].name}</h3>
+                  <Link href={`/assets/${encodeURIComponent(id)}`} className="text-link">See its history →</Link>
                   {swapping && <p>Now tap the pick to swap with {id}.</p>}
                   {benchAt < 0 && (
                     <button type="button" className="btn" disabled={lineup.captain === id} onClick={() => edit((l) => setCaptain(l, id))}>

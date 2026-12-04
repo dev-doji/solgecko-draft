@@ -9,6 +9,7 @@
     "test": "node --test test/*.test.ts",
     "catalog": "node --env-file-if-exists=.env scripts/catalog.ts",
     "board": "node --env-file-if-exists=.env scripts/board.ts",
+    "board:assets": "node scripts/board-assets.ts",
     "lock": "node --env-file-if-exists=.env --env-file-if-exists=.env.hosted scripts/lock.ts",
     "verify": "node --env-file-if-exists=.env scripts/verify.ts",
     "snapshot": "node --env-file-if-exists=.env scripts/snapshot.ts",

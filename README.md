@@ -6,10 +6,11 @@ Fantasy football, played with assets that trade as tokens on Solana.
 
 ## What you can do
 
-- **Weekly game.** Draft five starters and five substitutes from tokenized stocks within a fantasy budget, pick a captain, and score football-style points from the week's price moves.
-- **Penalty Shootout.** Your five against the computer's five on a secret past day. Play with tokenized stocks; ETFs, gold and commodities; pre-IPO tokens; or meme coins. Five free matches a day, with a leaderboard.
+- **Weekly game.** Draft five starters and five substitutes within a fantasy budget, mixing tokenized stocks, ETFs, gold and commodities, pre-IPO tokens and meme coins, pick a captain, and score football-style points from the week's price moves.
+- **Penalty Shootout.** Your ten against the computer's ten on a secret past day, mixed from all four asset classes: five kicks, then sudden death. Five free matches a day, with a leaderboard.
 - **Private leagues.** Free, or staked in devnet SOL through an escrow program.
 - **Market home page.** Prices, four-week charts and breakdowns for each asset class.
+- **Asset pages.** A table of every asset; each has up to a year of price history, performance by period, and a link to its CoinGecko page.
 
 ## Setup
 
@@ -44,7 +45,7 @@ Never commit `.env`, `.env.hosted`, `.dev.vars` or `web/.keys/`. They are in `.g
 ## A two-minute tour for judges
 
 1. **Home:** switch between the four asset classes, then open one asset's chart.
-2. **Shootout:** create a team (a name is enough), pick five within $30 and take the kicks.
+2. **Shootout:** create a team (a name is enough), pick ten within $60 and take the kicks.
 3. **Leaderboard → Penalty shootout:** your result is ranked.
 4. **Draft** and **My Squad:** build a weekly squad and choose a captain.
 5. Optional, with a devnet wallet: buy a match pack, or create and stake in a private league.
@@ -60,6 +61,7 @@ CoinGecko is the source of every price in the game. Calls use the Pro base URL a
 | `/onchain/simple/networks/solana/token_price/{mints}` | Latest prices on the home page; opening and closing prices that score the week; pool liquidity and last-trade time |
 | `/onchain/networks/solana/tokens/{mint}/ohlcv/day` | Fantasy costs, four-week charts and recent form |
 | `/onchain/networks/solana/tokens/{mint}/ohlcv/hour` | Replaying past days in the Penalty Shootout |
+| `/coins/solana/contract/{mint}` and `/market_chart` | Asset pages: description, market value, volume and a year of daily prices |
 
 How the data is kept honest:
 
@@ -88,6 +90,7 @@ Run inside `web/`. Gameweek dates are in `lib/week.json`.
 | Test the Solana receipt | `npm run smoke:solana` | Devnet SOL |
 | List Solana stock candidates | `npm run catalog` | Nothing |
 | Publish the board | `npm run board` | Key |
+| Add the other asset classes to the board | `npm run board:assets` (also run by `board`) | `lib/assets.json` |
 | Lock squads and publish the receipt (after cutoff) | `npm run lock` | Board, devnet SOL |
 | Opening / closing prices | `npm run snapshot -- open` / `close` | Key, receipt |
 | Score | `npm run settle` | Both snapshots |
@@ -119,7 +122,8 @@ Set `COINGECKO_API_KEY`, `DATABASE_URL`, `SOLANA_RPC_URL`, `ESCROW_SECRET_KEY` a
 - Accounts use a team name; a connected wallet is the only way back in on another device.
 - Gameweek scripts are run by hand; there is no persistent worker, and the site is redeployed to show results.
 - The weekly leaderboard shows only the latest settled Gameweek.
-- The weekly game uses tokenized stocks only. ETF and pre-IPO pools are small because few tokens trade often.
+- Weekly bonuses compare with the whole board, so volatile meme coins weigh heavily on its average and best performer.
+- ETF and pre-IPO groups are small because few of those tokens trade often.
 - Pre-IPO tokens are not shares in those companies.
 - Catalog matching is by token name; sector data is not available.
 

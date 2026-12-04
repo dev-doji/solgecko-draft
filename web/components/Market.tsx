@@ -8,7 +8,7 @@ const PAGE_SIZE = 15;
 const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%`;
 
 /** Percent change since the first day, with a zero line and a readout under the pointer. */
-function Chart({ data, label }: { data: number[]; label: string }) {
+export function Chart({ data, label, describe }: { data: number[]; label: string; describe?: (i: number) => string }) {
   const [at, setAt] = useState<number | null>(null);
   const top = Math.max(0, ...data);
   const bottom = Math.min(0, ...data);
@@ -27,7 +27,7 @@ function Chart({ data, label }: { data: number[]; label: string }) {
   return (
     <figure className="chart">
       <figcaption>
-        <b>{signed(data[i])}</b> {i === data.length - 1 ? "at the latest close" : `on day ${i + 1} of ${data.length}`}
+        <b>{signed(data[i])}</b> {describe ? describe(i) : i === data.length - 1 ? "at the latest close" : `on day ${i + 1} of ${data.length}`}
       </figcaption>
       <div className="plot" onPointerMove={point} onPointerDown={point} onPointerLeave={() => setAt(null)}>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={label}>
@@ -45,8 +45,7 @@ function Chart({ data, label }: { data: number[]; label: string }) {
   );
 }
 
-export function Market({ stocks, asOf, latestAt, game = "weekly" }: { stocks: Stock[]; asOf: string; latestAt: string | null; game?: "weekly" | "shootout" }) {
-  const weekly = game === "weekly";
+export function Market({ stocks, asOf, latestAt }: { stocks: Stock[]; asOf: string; latestAt: string | null }) {
   const [picked, setPicked] = useState<string | null>(null); // null shows the whole board
   const [query, setQuery] = useState("");
   const [order, setOrder] = useState("best");
@@ -77,7 +76,7 @@ export function Market({ stocks, asOf, latestAt, game = "weekly" }: { stocks: St
   return (
     <>
       <dl className="stats">
-        <div><dt>{weekly ? "Stocks on the board" : "Tracked here"}</dt><dd>{stocks.length}</dd></div>
+        <div><dt>On the board</dt><dd>{stocks.length}</dd></div>
         <div><dt>Up / down, 4 weeks</dt><dd>{stocks.filter((x) => x.change > 0).length} / {stocks.filter((x) => x.change < 0).length}</dd></div>
         <div><dt>Average move</dt><dd><Change pct={average} /></dd></div>
         <div><dt>Best</dt><dd>{ranked[0].ticker} <Change pct={ranked[0].change} /></dd></div>
@@ -88,7 +87,7 @@ export function Market({ stocks, asOf, latestAt, game = "weekly" }: { stocks: St
         <div className="breakdown" ref={detail}>
           <div className="breakdown-head">
             <div>
-              <h3>{s ? s.ticker : weekly ? "The whole board" : "Average of the group"}</h3>
+              <h3>{s ? s.ticker : "Average of the group"}</h3>
               <p className="note">{s ? s.name : `Average of all ${stocks.length}`}</p>
             </div>
             {s && <button type="button" className="btn ghost" onClick={() => setPicked(null)}>Show average</button>}
@@ -102,9 +101,10 @@ export function Market({ stocks, asOf, latestAt, game = "weekly" }: { stocks: St
                 <div><dt>4 weeks</dt><dd><Change pct={s.change} /></dd></div>
                 <div><dt>Highest close</dt><dd>{signed(Math.max(...s.spark))}</dd></div>
                 <div><dt>Lowest close</dt><dd>{signed(Math.min(...s.spark))}</dd></div>
-                {weekly && <div><dt>Fantasy cost</dt><dd>${s.cost}</dd></div>}
+                <div><dt>Fantasy cost</dt><dd>${s.cost}</dd></div>
                 {s.issuer && <div><dt>Token issuer</dt><dd>{s.issuer}</dd></div>}
               </dl>
+              <p><Link className="text-link" href={`/assets/${encodeURIComponent(s.id)}`}>Full history and details →</Link></p>
               {s.mint && (
                 <a className="text-link" href={`https://www.geckoterminal.com/solana/tokens/${s.mint}`} target="_blank" rel="noreferrer">
                   See {s.ticker} on GeckoTerminal ↗
@@ -152,7 +152,7 @@ export function Market({ stocks, asOf, latestAt, game = "weekly" }: { stocks: St
             <span>Page {page + 1} of {pages}</span>
             <button type="button" className="round" aria-label="Next page" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>→</button>
           </nav>
-          <Link href={weekly ? "/draft" : "/shootout"} className="btn">{weekly ? "Draft from these stocks" : "Play these in a shootout"} ↗</Link>
+          <Link href="/draft" className="btn">Draft from the board ↗</Link>
         </div>
       </div>
     </>

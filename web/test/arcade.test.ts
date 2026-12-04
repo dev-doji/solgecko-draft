@@ -11,7 +11,7 @@ const days: Day[] = [{
   stocks: Object.fromEntries(entries.map(([t], i) => [t, { price: 10, form: i, spark: [10, 10] }])),
   moves: { day: Object.fromEntries(entries), open: {}, mid: {}, close: {} },
 }];
-const cheap = ["S0", "S1", "S2", "S3", "S4"];
+const cheap = Array.from({ length: 10 }, (_, i) => `S${i}`);
 const signature = (c: string) => c.repeat(80);
 
 test("matches hide the day, count against the limit, and purchases add more", async () => {
@@ -53,8 +53,8 @@ test("matches hide the day, count against the limit, and purchases add more", as
   await buy(db, paid, signature("b"), send(PRODUCTS.pass.lamports));
   assert.equal((await start(db, team, d.id, cheap, "pro")).level, "pro");
   const { team: other } = await createTeam(db, "Other");
-  const memes = await deal(db, other, [{ ...days[0], asset: "memes", names: { S0: "Dog Coin" } }], "day");
-  assert.equal(memes.asset, "memes");
+  const memes = await deal(db, other, [{ ...days[0], kinds: { S0: "memes" }, names: { S0: "Dog Coin" } }], "day");
+  assert.equal(memes.pool.find((s) => s.ticker === "S0")?.kind, "memes");
   assert.equal(memes.pool.find((s) => s.ticker === "S0")?.name, "Dog Coin");
   await assert.rejects(kick(db, other, d.id), /not found/);
 });

@@ -8,7 +8,9 @@ export function DataNote() {
   );
 }
 
-export const usd = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+// Many meme coins cost a fraction of a cent, so small prices keep three significant figures.
+export const usd = (n: number) =>
+  `$${n.toLocaleString("en-US", n > 0 && n < 1 ? { maximumSignificantDigits: 3 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /** Direction is carried by arrow and sign, never by color alone. */
 export function Change({ pct }: { pct: number }) {

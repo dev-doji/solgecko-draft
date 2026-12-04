@@ -9,7 +9,7 @@ const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500", "700"], 
 
 export const metadata: Metadata = {
   title: "SolGecko Draft",
-  description: "A free fantasy league for tokenized stocks on Solana.",
+  description: "A free fantasy league for tokenized assets on Solana.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -16,8 +16,8 @@ type Row = {
 };
 
 export type View = {
-  id: string; window: Window; asset: Asset;
-  pool: { ticker: string; name: string | null; form: number; cost: number }[]; // empty once started
+  id: string; window: Window;
+  pool: { ticker: string; kind: Asset; name: string | null; form: number; cost: number }[]; // empty once started
   level: Level | null; picks: string[]; shots: Shot[];
   next: string | null; // your stock for the next kick
   done: boolean;
@@ -28,8 +28,8 @@ function view(r: Row): View {
   const started = !!r.pairs;
   const done = started && over(r.shots, r.pairs!.length);
   return {
-    id: r.id, window: r.time_window, asset: r.data.asset ?? "stocks", level: r.level, picks: r.picks ?? [], shots: r.shots, done,
-    pool: started ? [] : Object.keys(r.data.moves).map((ticker) => ({ ticker, name: r.data.names?.[ticker] ?? null, form: r.data.form[ticker], cost: r.data.cost[ticker] })),
+    id: r.id, window: r.time_window, level: r.level, picks: r.picks ?? [], shots: r.shots, done,
+    pool: started ? [] : Object.keys(r.data.moves).map((ticker) => ({ ticker, kind: r.data.kinds?.[ticker] ?? "stocks", name: r.data.names?.[ticker] ?? null, form: r.data.form[ticker], cost: r.data.cost[ticker] })),
     next: started && !done ? r.pairs![r.shots.length].you : null,
     date: done ? r.data.date : null,
   };
@@ -79,7 +79,7 @@ export async function status(db: Db, team: Team, now = Date.now()) {
     `SELECT * FROM shootouts WHERE team_id = $1 AND pairs IS NOT NULL ORDER BY created_at DESC LIMIT 100`, [team.id]);
   const finished = rows.filter((r) => over(r.shots, r.pairs!.length)).map((r) => {
     const { you, them } = tally(r.shots);
-    return { id: r.id, date: r.data.date, asset: r.data.asset ?? "stocks", window: r.time_window, level: r.level!, you, them };
+    return { id: r.id, date: r.data.date, window: r.time_window, level: r.level!, you, them };
   });
   const open = rows.find((r) => !over(r.shots, r.pairs!.length));
   return {
@@ -118,7 +118,7 @@ export async function start(db: Db, team: Team, id: unknown, picks: unknown, lev
   if (level !== "easy" && level !== "pro") throw new Rejected("Choose an opponent.");
   const state = await status(db, team, now);
   if (level === "pro" && !state.passUntil) throw new Rejected("The Pro opponent needs a season pass.", 402);
-  if (!Array.isArray(picks) || !picks.every((p): p is string => typeof p === "string")) throw new Rejected("Choose your stocks.");
+  if (!Array.isArray(picks) || !picks.every((p): p is string => typeof p === "string")) throw new Rejected("Choose your squad.");
 
   let list: Pair[];
   try {

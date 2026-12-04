@@ -8,7 +8,7 @@ import board from "@/lib/board.json";
 import { GAMEWEEK, STOCKS, type Stock } from "@/lib/data";
 import { BENCH, BUDGET, SQUAD, STARTERS } from "@/lib/game";
 import { latestPrices } from "@/lib/live";
-import { ASSET_NAMES } from "@/lib/shootout";
+import { ASSET_NAMES, ASSETS, type Asset } from "@/lib/shootout";
 import { IS_SAMPLE, ROUND, ROWS } from "@/lib/standings";
 
 // Latest prices are fetched on the server at most once every five minutes.
@@ -19,20 +19,15 @@ const time = (iso: string) => `${day(iso)}, ${new Date(iso).toISOString().slice(
 
 const STEPS: [string, string][] = [
   ["Create your team", "Pick a name. Connect a Solana wallet to sign in on another device or join a staked league."],
-  ["Draft ten stocks", `Spend up to $${BUDGET} in fantasy credits. Stocks that did better over the last four weeks cost more.`],
+  ["Draft ten picks", `Spend up to $${BUDGET} in fantasy credits across tokenized stocks, funds and gold, pre-IPO tokens and meme coins. Those that did better over four weeks cost more in their class.`],
   ["Set your five", `Start ${STARTERS}, bench ${BENCH} and give one starter the captain's armband. Edit as often as you like until the lock.`],
   ["Score the week", "Each starter earns points for its price move from the opening to the closing price: goals for rises, cards for falls."],
 ];
 
 export default async function Home() {
-  // Ids carry the class, so the same ticker in two classes cannot share a price.
-  const others = (["etfs", "preipo", "memes"] as const).map((id) => ({
-    id,
-    items: assets[id].map((a): Stock => ({ ...a, id: `${id}:${a.ticker}`, sector: "", cost: 0, picked: 0, open: null, close: null })),
-  }));
-  const latest = await latestPrices(others.flatMap((g) => g.items));
-  const priced = (list: Stock[]) => list.map((s) => ({ ...s, price: latest.prices[s.id] ?? s.price }));
-  const stocks = priced(STOCKS);
+  const latest = await latestPrices();
+  const stocks = STOCKS.map((s) => ({ ...s, price: latest.prices[s.id] ?? s.price }));
+  const of = (kind: Asset) => stocks.filter((s) => s.kind === kind);
   const published = (board as { publishedAt?: string } | null)?.publishedAt;
   const movers = [...stocks].sort((a, b) => Math.abs(b.change) - Math.abs(a.change)).slice(0, 6);
   const top = ROWS.slice(0, 4);
@@ -49,7 +44,7 @@ export default async function Home() {
           <br />
           <em className="green">Play the</em> market.
         </h1>
-        <p>Spend ${BUDGET} in fantasy credits on {SQUAD} tokenized stocks, start {STARTERS}, bench {BENCH}, and climb the weekly table.</p>
+        <p>Spend ${BUDGET} in fantasy credits on {SQUAD} Solana assets, start {STARTERS}, bench {BENCH}, and climb the weekly table.</p>
         <div className="hero-actions">
           <Link href="/draft" className="btn">Build my squad ↗</Link>
           <Link href="/shootout" className="btn ghost">Play a shootout</Link>
@@ -64,26 +59,24 @@ export default async function Home() {
         {latest.at && <p className="note">Latest prices fetched {time(latest.at)}.</p>}
         <Markets
           latestAt={latest.at}
-          groups={[
-            { id: "stocks", label: ASSET_NAMES.stocks, items: stocks, asOf: published ? day(published) : "the sample date", about: "The weekly game and the shootout." },
-            ...others.map((g): Group => ({
-              id: g.id,
-              label: ASSET_NAMES[g.id],
-              items: priced(g.items),
-              asOf: day(assets.generatedAt),
-              about: {
-                etfs: "Funds, gold, silver and oil as Solana tokens. Playable in the shootout.",
-                preipo: "Tokens tracking private companies. They are not shares in the company. Playable in the shootout.",
-                memes: "The long tail: they swing hard. Playable in the shootout, and not a suggestion to buy any.",
-              }[g.id],
-            })),
-          ]}
+          groups={ASSETS.map((id): Group => ({
+            id,
+            label: ASSET_NAMES[id],
+            items: of(id),
+            asOf: id !== "stocks" ? day(assets.generatedAt) : published ? day(published) : "the sample date",
+            about: {
+              stocks: "Shares of well-known companies as Solana tokens.",
+              etfs: "Funds, gold, silver and oil as Solana tokens.",
+              preipo: "Tokens tracking private companies. They are not shares in the company.",
+              memes: "The long tail: they swing hard. Not a suggestion to buy any.",
+            }[id],
+          })).filter((g) => g.items.length)}
         />
       </section>
 
       <section className="cell" id="how" aria-labelledby="how-title">
         <h2 id="how-title">How the <em className="purple swoosh">game</em> works</h2>
-        <p className="lede">Fantasy football, played with assets that trade as tokens on Solana. The weekly game uses tokenized stocks such as NVIDIA. The Penalty Shootout adds ETFs, gold, pre-IPO companies and meme coins.</p>
+        <p className="lede">Fantasy football, played with assets that trade as tokens on Solana. Both the weekly game and the Penalty Shootout let you mix tokenized stocks, ETFs and gold, pre-IPO tokens and meme coins.</p>
         <ol className="steps">
           {STEPS.map(([title, text], i) => (
             <li key={title}><b className="num">{i + 1}</b><h3>{title}</h3><p>{text}</p></li>
@@ -95,7 +88,7 @@ export default async function Home() {
           <div>
             <h3>Rules worth knowing</h3>
             <p>If a starter has no valid price, your first eligible bench pick comes on, and takes the armband if the captain is replaced. With fewer than {STARTERS} priced picks, the team is not ranked that week.</p>
-            <p>Opening and closing prices are each stock’s first trade in the hour after the set time.</p>
+            <p>Opening and closing prices are each pick’s first trade in the hour after the set time.</p>
             <p>Most points wins. Level points go to the higher average price change.</p>
             <p>Gameweek {GAMEWEEK.number} locks {time(GAMEWEEK.deadline)} and closes {time(GAMEWEEK.close)}.</p>
           </div>

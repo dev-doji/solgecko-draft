@@ -2,12 +2,13 @@
 // is SAMPLE DATA: prices, returns, pick rates and managers are invented for the demo.
 import board from "./board.json" with { type: "json" };
 import week from "./week.json" with { type: "json" };
+import type { Asset } from "./shootout.ts";
 
-type Board = { stocks: { ticker: string; name: string; mint: string; cost: number; price: number; change: number; spark: number[] }[] };
+type Board = { stocks: { ticker: string; name: string; mint: string; cost: number; price: number; change: number; spark: number[]; asset?: Asset }[] };
 const live = board as unknown as Board | null;
 
 export type Stock = {
-  id: string; ticker: string; name: string; sector: string;
+  id: string; ticker: string; name: string; sector: string; kind: Asset;
   cost: number; price: number; change: number; picked: number; spark: number[];
   open: number | null; close: number | null;
   issuer?: string; mint?: string; // live board only
@@ -75,13 +76,13 @@ const NO_CLOSE = new Set(["APP", "DNA", "T"]);
 const SAMPLE: Stock[] = rows.map(([ticker, name, sector, cost, price, change, picked], i) => {
   const week = Math.sin((i + 3) * 12.9898) * 6; // sample weekly move, -6%..+6%
   return {
-    id: ticker, ticker, name, sector, cost, price, change, picked, spark: spark(i + 1, change),
+    id: ticker, ticker, name, sector, kind: "stocks", cost, price, change, picked, spark: spark(i + 1, change),
     open: price, close: NO_CLOSE.has(ticker) ? null : +(price * (1 + week / 100)).toFixed(4),
   };
 });
 
 export const STOCKS: Stock[] = live
-  ? live.stocks.map((s) => ({ ...s, id: s.ticker, sector: "Unclassified", picked: 0, open: null, close: null }))
+  ? live.stocks.map((s) => ({ ...s, id: s.ticker, kind: s.asset ?? "stocks", sector: "Unclassified", picked: 0, open: null, close: null }))
   : SAMPLE;
 
 export const STOCK = Object.fromEntries(STOCKS.map((s) => [s.id, s])) as Record<string, Stock>;

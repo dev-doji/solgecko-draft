@@ -132,7 +132,7 @@ export async function saveSquad(
   const { starters, bench, captain } = (body ?? {}) as Partial<Lineup>;
   if (!strings(starters) || !strings(bench)) throw new Rejected("Squad is malformed.");
   const lineup: Lineup = { starters, bench, ...(typeof captain === "string" ? { captain } : {}) };
-  if (picks(lineup).some((id) => !Object.hasOwn(stocks, id))) throw new Rejected("Squad has a stock that is not on this board.");
+  if (picks(lineup).some((id) => !Object.hasOwn(stocks, id))) throw new Rejected("Squad has a pick that is not on this board.");
   const issues = problems(lineup, stocks);
   if (issues.length) throw new Rejected(issues.join(" "));
   // The database clock decides the cutoff, in the same statement as the write.

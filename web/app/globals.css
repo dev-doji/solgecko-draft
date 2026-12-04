@@ -322,6 +322,7 @@ form { display: flex; flex-direction: column; gap: 10px; }
 .takers .shirt.ghost text { fill: var(--paper); }
 .takers .shirt:not(.ghost) .body { fill: var(--paper); }
 .takers .shirt:not(.ghost) text { fill: var(--plum); }
+.takers .shirt.sudden .body { fill: var(--blush); }
 .shootout .btn { margin: 8px 0; }
 .shootout .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 10px 0; }
 .shootout details { margin: 6px 0; }
@@ -387,3 +388,20 @@ form { display: flex; flex-direction: column; gap: 10px; }
 @keyframes into-net-left { from { transform: translate(120px, 108px) scale(1.7) rotate(360deg); } }
 @keyframes bulge { 50% { transform: scale(1.07); } }
 @media (prefers-reduced-motion: reduce) { .net * { animation: none !important; } }
+
+/* Assets table and detail page */
+.asset { max-width: 760px; }
+.asset-list a { display: grid; grid-template-columns: minmax(0, 1fr) 64px auto 34px; align-items: center; gap: 12px; padding: 8px 14px; min-height: 60px; color: inherit; text-decoration: none; }
+.asset-list .who, .asset-list .mini, .asset-list .figures, .asset-list .money { grid-area: auto; }
+.asset-list li + li { border-top: 1px solid var(--ivory); }
+.asset-list .figures { display: flex; flex-direction: column; align-items: flex-end; font-size: .8rem; }
+.asset-list .money { text-align: right; }
+.asset-list .mini .spark { width: 64px; height: 28px; }
+.asset .tabs button:disabled { opacity: .45; }
+.perf { width: 100%; border-collapse: collapse; background: var(--paper); border-radius: 12px; font-size: .8rem; margin-bottom: 12px; }
+.perf th, .perf td { padding: 9px 8px; text-align: right; border-top: 1px solid var(--ivory); }
+.perf th:first-child { text-align: left; }
+.asset summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+.asset-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 18px 0 8px; }
+.asset .mint { overflow-wrap: anywhere; }
+.row .who a { color: inherit; }

@@ -6,6 +6,7 @@ import { DataNote } from "./ui";
 const LINKS = [
   ["/", "Home"],
   ["/draft", "Draft"],
+  ["/assets", "Assets"],
   ["/shootout", "Shootout"],
   ["/squad", "My Squad"],
   ["/leaderboard", "Leaderboard"],
@@ -25,7 +26,7 @@ export function Header() {
       </Link>
       <nav aria-label="Main">
         {LINKS.map(([href, label]) => (
-          <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>
+          <Link key={href} href={href} aria-current={path === href || (href !== "/" && path.startsWith(`${href}/`)) ? "page" : undefined}>
             {label}
           </Link>
         ))}

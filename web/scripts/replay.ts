@@ -78,7 +78,7 @@ async function history(list: Listed[], limit: number, weekdaysOnly: boolean, min
 }
 
 const { stocks } = read<{ stocks: BoardStock[] }>("lib/board.json");
-const days = await history(stocks, 25, true);
+const days = await history(stocks.filter((s) => !s.asset), 25, true);
 if (!days.length) throw new Error("No day had enough hourly data. Nothing was changed.");
 
 type Group = {

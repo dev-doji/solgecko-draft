@@ -5,7 +5,7 @@ import type { Stock } from "@/lib/data";
 
 export type Group = { id: string; label: string; about: string; items: Stock[]; asOf: string };
 
-/** One market per asset class. Only tokenized stocks are in the weekly game. */
+/** One market per asset class. */
 export function Markets({ groups, latestAt }: { groups: Group[]; latestAt: string | null }) {
   const [id, setId] = useState(groups[0].id);
   const g = groups.find((x) => x.id === id)!;
@@ -19,7 +19,7 @@ export function Markets({ groups, latestAt }: { groups: Group[]; latestAt: strin
         ))}
       </div>
       <p className="note">{g.about}</p>
-      <Market key={g.id} stocks={g.items} asOf={g.asOf} latestAt={latestAt} game={g.id === "stocks" ? "weekly" : "shootout"} />
+      <Market key={g.id} stocks={g.items} asOf={g.asOf} latestAt={latestAt} />
     </>
   );
 }

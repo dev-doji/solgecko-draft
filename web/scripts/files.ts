@@ -17,5 +17,5 @@ export function write(file: string, value: unknown) {
 }
 
 export type Candidate = { ticker: string; name: string; issuer: string; mint: string };
-export type BoardStock = Candidate & { cost: number; price: number; change: number; spark: number[] };
+export type BoardStock = Candidate & { cost: number; price: number; change: number; spark: number[]; asset?: "etfs" | "preipo" | "memes" };
 export type Week = { weekId: string; number: number; cutoff: string; openTarget: string; closeTarget: string };

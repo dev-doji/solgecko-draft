@@ -10,7 +10,7 @@
 
 **One line:** Fantasy football where your players are assets that trade as tokens on Solana.
 
-**What it is:** Pick a five-a-side squad from tokenized stocks and score points from the week's real price moves: goals for rises, cards for falls, with a captain who counts double. Between gameweeks, play a Penalty Shootout against the computer on a secret past day, using stocks, ETFs and gold, pre-IPO tokens or meme coins, and climb the leaderboard. Friends can run private leagues, free or staked in devnet SOL.
+**What it is:** Pick a five-a-side squad from tokenized stocks, ETFs and gold, pre-IPO tokens and meme coins, and score points from the week's real price moves: goals for rises, cards for falls, with a captain who counts double. Between gameweeks, play a Penalty Shootout against the computer on a secret past day, with ten picks mixed from all four classes, and climb the leaderboard. Friends can run private leagues, free or staked in devnet SOL.
 
 **Why it matters:** Millions of tokens sit beyond the top 100, including tokenized stocks, funds and commodities. A game gives people a reason to look at them and learn how they move, without buying any.
 
@@ -28,8 +28,8 @@
 |---|---|---|
 | 0:00–0:15 | Home page top | "SolGecko Draft is fantasy football for assets on Solana. Every price comes from CoinGecko." |
 | 0:15–0:45 | Market tabs; open one stock chart, then ETFs, pre-IPO, meme coins | "Tokenized stocks, ETFs and gold, pre-IPO companies and the long tail of meme coins." |
-| 0:45–1:15 | Draft, My Squad, choose captain, save | "Five starters, five on the bench, a budget and a captain. Rises are goals, big falls are cards." |
-| 1:15–1:50 | Shootout: pick five, take kicks, final score | "Between gameweeks, play the computer on a secret past day. The better move scores." |
+| 0:45–1:15 | Draft, My Squad, choose captain, save | "Mix any of the four classes: five starters, five on the bench, a budget and a captain. Rises are goals, big falls are cards." |
+| 1:15–1:50 | Shootout: pick ten, take kicks, final score | "Between gameweeks, play the computer on a secret past day. The better move scores." |
 | 1:50–2:00 | Shootout leaderboard | "Every finished match counts on the table." |
 | 2:00–2:25 | Leagues: connect wallet, create staked league, sign the stake, open it in Solana Explorer | "Private leagues stake devnet SOL in our escrow program." |
 | 2:25–2:40 | Gameweek receipt in Explorer, or the leaderboard after settlement | "Squads are fingerprinted on Solana before prices are known. Data by CoinGecko API." |
@@ -43,7 +43,7 @@ Recording tips:
 ## Checklist before 15 December, 23:59 UTC
 
 - [x] Public GitHub repository, with no keys in it
-- [ ] Newest features deployed to draft.stacka.xyz
+- [x] Newest features deployed to draft.stacka.xyz
 - [ ] A real wallet tested on the live site (purchase and stake)
 - [ ] Gameweek 2 locked (7 December, 14:25 UTC), priced and settled
 - [ ] Demo video under 3 minutes, viewable by anyone

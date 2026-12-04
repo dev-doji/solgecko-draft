@@ -42,3 +42,4 @@ if (!boardIsPlayable(stocks.map((s) => s.cost))) {
 }
 write("lib/board.json", { publishedAt: new Date().toISOString(), lookbackDays: lookback, stocks });
 console.log(`Published ${stocks.length} stocks (${lookback}-day lookback). Rebuild the app to show them.`);
+await import("./board-assets.ts"); // the other asset classes, from lib/assets.json

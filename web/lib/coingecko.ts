@@ -75,3 +75,27 @@ export async function hourlyCandles(mint: string, limit: number): Promise<number
     `/onchain/networks/solana/tokens/${mint}/ohlcv/hour?limit=${limit}`);
   return body.data.attributes.ohlcv_list;
 }
+
+export type Profile = {
+  id: string; // CoinGecko coin id, for the link to its page
+  about: string;
+  marketCap: number | null;
+  volume: number | null;
+  prices: [number, number][]; // [unix milliseconds, USD], daily, up to a year, oldest first
+};
+
+/** One asset's CoinGecko listing and its past year of daily prices. */
+export async function profile(mint: string): Promise<Profile> {
+  const coin = `/coins/solana/contract/${mint}`;
+  const [info, chart] = await Promise.all([
+    get<{ id: string; description?: { en?: string }; market_data?: { market_cap?: { usd?: number }; total_volume?: { usd?: number } } }>(coin),
+    get<{ prices: [number, number][] }>(`${coin}/market_chart?vs_currency=usd&days=365&interval=daily`),
+  ]);
+  return {
+    id: info.id,
+    about: (info.description?.en ?? "").replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim(),
+    marketCap: info.market_data?.market_cap?.usd || null,
+    volume: info.market_data?.total_volume?.usd || null,
+    prices: chart.prices.filter(([, price]) => price > 0),
+  };
+}

@@ -21,7 +21,7 @@ export function PointsGuide() {
             <tr key={b.label}><td>{b.range}</td><td><Card label={b.label} />{b.label}</td><td>{signed(b.points)}</td></tr>
           ))}
           <tr><td>Better than the board average</td><td>Beat the market</td><td>+{BEAT_MARKET}</td></tr>
-          <tr><td>Best stock on the board</td><td>Man of the match</td><td>+{MAN_OF_MATCH}</td></tr>
+          <tr><td>Best on the board</td><td>Man of the match</td><td>+{MAN_OF_MATCH}</td></tr>
           <tr><td>Your chosen starter</td><td>Captain</td><td>×2</td></tr>
         </tbody>
       </table>

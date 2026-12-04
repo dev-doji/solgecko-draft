@@ -60,7 +60,7 @@ export function problems(l: Lineup, stocks: Priced): string[] {
   if (l.starters.length === STARTERS && !(l.captain && l.starters.includes(l.captain))) {
     out.push("Choose a captain from your starting five on My Squad.");
   }
-  if (new Set(picks(l)).size !== total) out.push("Each stock can only be picked once.");
+  if (new Set(picks(l)).size !== total) out.push("Each pick can only be chosen once.");
   return out;
 }
 
