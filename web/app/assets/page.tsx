@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Change, DataNote, Spark, usd } from "@/components/ui";
 import { Stock, STOCKS } from "@/lib/data";
 import { ASSET_NAMES, ASSETS, type Asset } from "@/lib/shootout";
@@ -16,7 +16,7 @@ const ORDERS: Record<string, [string, (a: Stock, b: Stock) => number]> = {
 export default function Assets() {
   const [kind, setKind] = useState<Asset | "all">("all");
   const [query, setQuery] = useState("");
-  const [order, setOrder] = useState("best");
+  const [order, setOrder] = useState("dear");
   const [page, setPage] = useState(0);
   const needle = query.trim().toLowerCase();
   const list = STOCKS.filter((s) => (kind === "all" || s.kind === kind) && (!needle || `${s.ticker} ${s.name}`.toLowerCase().includes(needle)))
@@ -47,8 +47,10 @@ export default function Assets() {
         </label>
       </div>
       <ul className="list asset-list">
-        {list.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((s) => (
-          <li key={s.id}>
+        {list.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((s, i, shown) => (
+          <Fragment key={s.id}>
+          {order === "dear" && s.cost !== shown[i - 1]?.cost && <li className="tier">${s.cost} picks</li>}
+          <li>
             <Link href={`/assets/${encodeURIComponent(s.id)}`}>
               <span className="who"><b>{s.ticker}</b><small>{s.name}</small></span>
               <span className="mini"><Spark data={s.spark} /></span>
@@ -56,6 +58,7 @@ export default function Assets() {
               <span className="money">${s.cost}</span>
             </Link>
           </li>
+          </Fragment>
         ))}
       </ul>
       {!list.length && <p className="status">Nothing matches that search.</p>}

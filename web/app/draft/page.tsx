@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { Board, BudgetBar, Submit } from "@/components/Lineup";
 import { useStore } from "@/components/store";
 import { Change, DataNote, Spark, usd } from "@/components/ui";
@@ -13,7 +13,7 @@ const PAGE_SIZE = 15;
 const SORTS: Record<string, [string, (a: Stock, b: Stock) => number]> = {
   form: ["Best 4-week form", (a, b) => b.change - a.change],
   cheap: ["Fantasy cost: low to high", (a, b) => a.cost - b.cost || a.price - b.price],
-  dear: ["Fantasy cost: high to low", (a, b) => b.cost - a.cost || b.price - a.price],
+  dear: ["Fantasy cost: high to low", (a, b) => b.cost - a.cost || b.change - a.change],
   price: ["Market price: low to high", (a, b) => a.price - b.price],
   hidden: ["Lesser-known (least picked)", (a, b) => a.picked - b.picked],
   az: ["Ticker A–Z", (a, b) => a.ticker.localeCompare(b.ticker)],
@@ -29,7 +29,7 @@ const BANDS: Record<string, [string, number, number]> = {
 
 export default function Draft() {
   const { lineup, toggle, locked, message } = useStore();
-  const [filters, setFilters] = useState({ q: "", kind: "all", sector: "all", cost: "all", band: "all", sort: "form" });
+  const [filters, setFilters] = useState({ q: "", kind: "all", sector: "all", cost: "all", band: "all", sort: "dear" });
   const [page, setPage] = useState(0);
   const drawer = useRef<HTMLDialogElement>(null);
   const chosen = new Set(picks(lineup));
@@ -94,10 +94,14 @@ export default function Draft() {
               <span>Asset</span><span className="trend">Trend</span><span>Market price</span><span>4 weeks</span><span>Fantasy cost</span><span />
             </div>
             <ul>
-              {shown.map((s) => {
+              {shown.map((s, i) => {
                 const on = chosen.has(s.id);
+                // A heading wherever the cost changes, so each price sits in its own block.
+                const split = (filters.sort === "dear" || filters.sort === "cheap") && s.cost !== shown[i - 1]?.cost;
                 return (
-                  <li key={s.id} className={on ? "row on" : "row"}>
+                  <Fragment key={s.id}>
+                  {split && <li className="tier">${s.cost} picks</li>}
+                  <li className={on ? "row on" : "row"}>
                     <span className="who"><b><Link href={`/assets/${encodeURIComponent(s.id)}`} aria-label={`History of ${s.name}`}>{s.ticker} ›</Link></b><small>{filters.kind === "all" && s.kind !== "stocks" ? `${ASSET_NAMES[s.kind]} · ${s.name}` : s.name}</small></span>
                     <span className="trend"><Spark data={s.spark} /></span>
                     <span className="price"><span className="mini-label">Market price</span>{usd(s.price)}</span>
@@ -114,6 +118,7 @@ export default function Draft() {
                       {on ? "✓" : "+"}
                     </button>
                   </li>
+                  </Fragment>
                 );
               })}
             </ul>

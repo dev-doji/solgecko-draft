@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { GoalNet } from "@/components/GoalNet";
 import { useStore } from "@/components/store";
 import { TeamPanel } from "@/components/Team";
@@ -111,7 +111,7 @@ export default function Shootout() {
   const pool = match.pool
     .filter((s) => kind === "all" || s.kind === kind)
     .filter((s) => !needle || `${s.ticker} ${nameOf(s)}`.toLowerCase().includes(needle))
-    .sort((a, b) => b.form - a.form);
+    .sort((a, b) => b.cost - a.cost || b.form - a.form);
   const pages = Math.max(1, Math.ceil(pool.length / PAGE));
   const score = tally(match.shots);
   const last = match.shots.at(-1);
@@ -238,14 +238,17 @@ export default function Shootout() {
           </div>
           <p className="note">The % is how each one did over the 5 days <em>before</em> the secret day. The $ is what it costs from your budget.</p>
           <ul className="choices">
-            {pool.slice(page * PAGE, (page + 1) * PAGE).map((s) => (
-              <li key={s.ticker}>
+            {pool.slice(page * PAGE, (page + 1) * PAGE).map((s, i, shown) => (
+              <Fragment key={s.ticker}>
+              {s.cost !== shown[i - 1]?.cost && <li className="tier">${s.cost} picks</li>}
+              <li>
                 <button type="button" aria-pressed={picks.includes(s.ticker)} disabled={!picks.includes(s.ticker) && !affordable(s.ticker)} onClick={() => toggle(s.ticker)}>
                   <span><b>{s.ticker}</b><small>{kind === "all" ? `${ASSET_NAMES[s.kind]} · ${nameOf(s)}` : nameOf(s)}</small></span>
                   <Change pct={s.form} />
                   <b className="money">${s.cost}</b>
                 </button>
               </li>
+              </Fragment>
             ))}
           </ul>
           {pages > 1 && (

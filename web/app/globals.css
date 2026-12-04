@@ -405,3 +405,6 @@ form { display: flex; flex-direction: column; gap: 10px; }
 .asset-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 18px 0 8px; }
 .asset .mint { overflow-wrap: anywhere; }
 .row .who a { color: inherit; }
+
+.tier { padding: 10px 14px 6px; background: var(--blush); font-size: .8rem; font-weight: 800; }
+.choices .tier { border-radius: 8px; }
