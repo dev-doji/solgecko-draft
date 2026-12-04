@@ -28,6 +28,8 @@ Run these inside `web/`. Copy `.env.example` to `.env` and add your CoinGecko An
 | Opening / closing prices | `npm run snapshot -- open` / `close` | Key, receipt |
 | Score | `npm run settle` | Both snapshots |
 | Pay staked leagues (after settle) | `npm run payout` | Funded escrow from stakes |
+| Deploy the website (after lock or settle) | `npm run build:vinext` then `npx wrangler deploy --config dist/server/wrangler.json` | Cloudflare login |
+| Update hosted tables | `npm run db:setup` | `.env.hosted` |
 | Refresh Penalty Shootout past days | `npm run replay` | Key, board |
 | Check a receipt | `npm run verify -- gw2` | Receipt |
 
