@@ -5,7 +5,7 @@
 **Name:** SolGecko Draft
 **Track:** Consumer Apps
 **Live app:** https://draft.stacka.xyz
-**Code:** (add the GitHub link)
+**Code:** https://github.com/dev-doji/solgecko-draft
 **Demo video:** (add the link)
 
 **One line:** Fantasy football where your players are assets that trade as tokens on Solana.
@@ -42,7 +42,7 @@ Recording tips:
 
 ## Checklist before 15 December, 23:59 UTC
 
-- [ ] Public GitHub repository, with no keys in it
+- [x] Public GitHub repository, with no keys in it
 - [ ] Newest features deployed to draft.stacka.xyz
 - [ ] A real wallet tested on the live site (purchase and stake)
 - [ ] Gameweek 2 locked (7 December, 14:25 UTC), priced and settled
