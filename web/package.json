@@ -1,0 +1,38 @@
+{
+  "name": "solgecko-draft-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "node --test test/*.test.ts",
+    "catalog": "node --env-file-if-exists=.env scripts/catalog.ts",
+    "board": "node --env-file-if-exists=.env scripts/board.ts",
+    "lock": "node --env-file-if-exists=.env scripts/lock.ts",
+    "verify": "node --env-file-if-exists=.env scripts/verify.ts",
+    "snapshot": "node --env-file-if-exists=.env scripts/snapshot.ts",
+    "settle": "node --env-file-if-exists=.env scripts/settle.ts",
+    "smoke:solana": "node --env-file-if-exists=.env scripts/smoke.ts",
+    "rehearse": "node --env-file-if-exists=.env scripts/rehearse.ts",
+    "payout": "node --env-file-if-exists=.env scripts/payout.ts",
+    "replay": "node --env-file-if-exists=.env scripts/replay.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@solana/web3.js": "^1.99.0",
+    "bs58": "^6.0.0",
+    "buffer": "^6.0.3",
+    "next": "^16.5.0",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2"
+  }
+}
