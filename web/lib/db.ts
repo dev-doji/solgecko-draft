@@ -1,5 +1,6 @@
 // Server-side only. Uses Postgres when DATABASE_URL is set; otherwise an embedded
 // Postgres (PGlite) stored in data/pg, which only one process may open at a time.
+// Hosted (HOSTED=1) the tables already exist: run `npm run db:setup` after changing them.
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -70,8 +71,14 @@ const SCHEMA = [
     created_at timestamptz NOT NULL DEFAULT now())`,
 ];
 
+/** Loaded by a name the bundler cannot follow, so the embedded database stays out of the hosted build. */
+async function pglite() {
+  const name = ["@electric-sql", "pglite"].join("/");
+  return ((await import(/* @vite-ignore */ /* webpackIgnore: true */ /* turbopackIgnore: true */ name)) as typeof import("@electric-sql/pglite")).PGlite;
+}
+
 export async function memoryDb(): Promise<Db> {
-  const { PGlite } = await import("@electric-sql/pglite");
+  const PGlite = await pglite();
   return init(wrapLite(new PGlite()));
 }
 
@@ -80,19 +87,26 @@ const wrapLite = (lite: Lite): Db => ({
   query: async <T>(sql: string, params?: unknown[]) => (await lite.query(sql, params)).rows as T[],
 });
 
-async function init(db: Db) {
+export async function init(db: Db) {
   for (const sql of SCHEMA) await db.query(sql);
   return db;
 }
 
 async function connect(): Promise<Db> {
   const url = process.env.DATABASE_URL;
+  if (url && new URL(url).hostname.endsWith(".neon.tech")) {
+    // Plain HTTPS requests, which work inside a Cloudflare Worker.
+    const { neon } = await import("@neondatabase/serverless");
+    const sql = neon(url);
+    const base: Db = { query: async <T>(text: string, params?: unknown[]) => (await sql.query(text, params)) as T[] };
+    return process.env.HOSTED === "1" ? base : init(base);
+  }
   if (url) {
     const { default: pg } = await import("pg");
     const pool = new pg.Pool({ connectionString: url });
-    return init({ query: async <T>(sql: string, params?: unknown[]) => (await pool.query(sql, params)).rows as T[] });
+    return init({ query: async <T>(text: string, params?: unknown[]) => (await pool.query(text, params)).rows as T[] });
   }
-  const { PGlite } = await import("@electric-sql/pglite");
+  const PGlite = await pglite();
   const dir = process.env.PGLITE_DIR || join(process.cwd(), "data", "pg");
   mkdirSync(dir, { recursive: true });
   return init(wrapLite(new PGlite(dir)));

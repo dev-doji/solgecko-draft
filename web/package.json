@@ -16,23 +16,37 @@
     "smoke:solana": "node --env-file-if-exists=.env scripts/smoke.ts",
     "rehearse": "node --env-file-if-exists=.env scripts/rehearse.ts",
     "payout": "node --env-file-if-exists=.env scripts/payout.ts",
-    "replay": "node --env-file-if-exists=.env scripts/replay.ts"
+    "replay": "node --env-file-if-exists=.env scripts/replay.ts",
+    "dev:vinext": "vite dev --port 3001",
+    "build:vinext": "vite build",
+    "start:vinext": "wrangler dev --config dist/server/wrangler.json",
+    "deploy:vinext": "vinext-cloudflare deploy --config dist/server/wrangler.json",
+    "db:setup": "node --env-file=.env.hosted scripts/db-setup.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",
+    "@neondatabase/serverless": "^1.2.2",
     "@solana/web3.js": "^1.99.0",
+    "@vinext/cloudflare": "^1.5.0",
     "bs58": "^6.0.0",
     "buffer": "^6.0.3",
     "next": "^16.5.0",
     "pg": "^8.23.1",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-server-dom-webpack": "^19.3.1"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.72.0",
     "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "typescript": "^7.0.2"
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-rsc": "^0.5.41",
+    "typescript": "^7.0.2",
+    "vinext": "^1.4.7",
+    "vite": "^8.4.1",
+    "wrangler": "^4.171.0"
   }
 }

@@ -8,3 +8,8 @@ next-env.d.ts
 .keys/
 program/target/
 web/data/
+
+# Cloudflare
+.dev.vars
+.wrangler/
+dist/
