@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buy, deal, kick, start, status } from "../lib/arcade.ts";
+import { buy, deal, kick, leaderboard, start, status } from "../lib/arcade.ts";
 import { memoryDb } from "../lib/db.ts";
 import { createTeam } from "../lib/service.ts";
 import { FREE_PER_DAY, PRODUCTS, type Day } from "../lib/shootout.ts";
@@ -31,6 +31,11 @@ test("matches hide the day, count against the limit, and purchases add more", as
   for (let i = 0; i < FREE_PER_DAY; i++) await play();
   await assert.rejects(play(), /No matches left/);
   assert.equal((await status(db, team)).history.length, FREE_PER_DAY);
+  const [row, ...others] = await leaderboard(db);
+  assert.equal(others.length, 0);
+  assert.equal(row.name, "Kicker");
+  assert.equal(row.won + row.drawn + row.lost, FREE_PER_DAY);
+  assert.equal(row.points, row.won * 3 + row.drawn);
   assert.equal((await status(db, team, Date.now() + 86_400_000)).freeLeft, FREE_PER_DAY);
 
   const paid = { ...team, wallet: "W" };

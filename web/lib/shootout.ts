@@ -4,7 +4,8 @@ import { tiers } from "./pricing.ts";
 
 export const KICKS = 5;
 export const BUDGET = 30;
-export const FREE_PER_DAY = 3;
+export const FREE_PER_DAY = 5;
+export const POINTS = { won: 3, drawn: 1, lost: 0 } as const; // shootout leaderboard
 export const TIPS = 3; // how many of the Pro computer's five come from the day's better half
 
 /** Paid in devnet SOL, which is test money. */
@@ -18,8 +19,14 @@ export type Level = "easy" | "pro";
 export const WINDOWS = ["day", "open", "mid", "close"] as const;
 export type Window = (typeof WINDOWS)[number];
 
-export const ASSETS = ["stocks", "memes"] as const;
+export const ASSETS = ["stocks", "etfs", "preipo", "memes"] as const;
 export type Asset = (typeof ASSETS)[number];
+export const ASSET_NAMES: Record<Asset, string> = {
+  stocks: "Tokenized stocks",
+  etfs: "ETFs, gold and commodities",
+  preipo: "Pre-IPO companies",
+  memes: "Meme coins",
+};
 
 export type Day = {
   date: string;
@@ -85,6 +92,10 @@ export function pairs(m: Match, picks: string[], level: Level = "easy", random: 
     take(free.filter((t) => m.moves[t] > half), TIPS);
   }
   take(free, KICKS);
+  // A small pool may leave nothing that fits the budget. Then the computer takes the cheapest left.
+  for (const t of [...free].sort((a, b) => m.cost[a] - m.cost[b])) {
+    if (theirs.length < KICKS && !theirs.includes(t)) theirs.push(t);
+  }
   if (theirs.length < KICKS) throw new Error("Not enough stocks traded then.");
 
   const order = shuffle(theirs, random); // so tipped picks do not always kick first

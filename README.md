@@ -1,70 +1,128 @@
 # SolGecko Draft
 
-> **Rules v4 (3 Dec 2026):** scoring is now football-style points per starter (hat-trick +12, goal +8, assist +5, solid +2, quiet 0, yellow −2, red −5, own goal −8; beat the board average +2; best stock +3; captain ×2). Level points go to the higher average price change. Opening and closing prices are the first trade within 60 minutes of each target. See `web/lib/game.ts`; this replaces the average-return scoring described below.
+Fantasy football, played with assets that trade as tokens on Solana.
 
-A free fantasy league for tokenized stocks on Solana. See [PRD](PRD.md), [TRD](TRD.md) and the [plan](IMPLEMENTATION_PLAN.md).
+**Live:** https://draft.stacka.xyz · Built for the Long Tail Solana hackathon, Consumer Apps track · Data by Coingecko API · Devnet only, no real money.
 
-## Run the app
+## What you can do
 
-From this folder:
+- **Weekly game.** Draft five starters and five substitutes from tokenized stocks within a fantasy budget, pick a captain, and score football-style points from the week's price moves.
+- **Penalty Shootout.** Your five against the computer's five on a secret past day. Play with tokenized stocks; ETFs, gold and commodities; pre-IPO tokens; or meme coins. Five free matches a day, with a leaderboard.
+- **Private leagues.** Free, or staked in devnet SOL through an escrow program.
+- **Market home page.** Prices, four-week charts and breakdowns for each asset class.
+
+## Setup
+
+Needs **Node.js 24** or newer.
 
 ```
-npm --prefix web install
-npm --prefix web run dev
+cd web
+npm install
+cp .env.example .env      # then add your CoinGecko API key to .env
+npm run dev
 ```
 
-Open http://localhost:3000. Without a published board the app shows labelled sample data.
+Open http://localhost:3000.
 
-## Gameweek pipeline
+- No database to install: without `DATABASE_URL` the app uses an embedded Postgres in `web/data/pg`.
+- The published board and the shootout's past days are included, so the app runs without a key. Latest prices need `COINGECKO_API_KEY`.
+- A wallet (Phantom, Solflare or Backpack, set to devnet) is only needed for staked leagues and purchases. Free test SOL: https://faucet.solana.com.
+- `npm test` runs the tests.
 
-Run these inside `web/`. Copy `.env.example` to `.env` and add your CoinGecko Analyst key. Never commit `.env`.
+### Settings (`web/.env.example`)
+
+| Name | Purpose |
+|---|---|
+| `COINGECKO_API_KEY` | CoinGecko API key, used by the server and scripts only |
+| `SOLANA_RPC_URL` | Devnet RPC address. Empty uses the public endpoint |
+| `DATABASE_URL` | Postgres connection string. Empty uses the embedded database |
+| `COOKIE_INSECURE` | Set to `1` to test a production build over plain http |
+| `ESCROW_SECRET_KEY`, `TREASURY_SECRET_KEY`, `HOSTED` | Hosting only |
+
+Never commit `.env`, `.env.hosted`, `.dev.vars` or `web/.keys/`. They are in `.gitignore`.
+
+## A two-minute tour for judges
+
+1. **Home:** switch between the four asset classes, then open one asset's chart.
+2. **Shootout:** create a team (a name is enough), pick five within $30 and take the kicks.
+3. **Leaderboard → Penalty shootout:** your result is ranked.
+4. **Draft** and **My Squad:** build a weekly squad and choose a captain.
+5. Optional, with a devnet wallet: buy a match pack, or create and stake in a private league.
+
+## How Coingecko API is used
+
+CoinGecko is the source of every price in the game. Calls use the Pro base URL and run on the server or in scripts, never with the key in the browser. Code: [`web/lib/coingecko.ts`](web/lib/coingecko.ts).
+
+| Endpoint | Used for |
+|---|---|
+| `/coins/list?include_platform=true` | Finding Solana mint addresses |
+| `/coins/markets?category=…` | Listing meme coins, tokenized ETFs, gold, commodities and pre-IPO tokens |
+| `/onchain/simple/networks/solana/token_price/{mints}` | Latest prices on the home page; opening and closing prices that score the week; pool liquidity and last-trade time |
+| `/onchain/networks/solana/tokens/{mint}/ohlcv/day` | Fantasy costs, four-week charts and recent form |
+| `/onchain/networks/solana/tokens/{mint}/ohlcv/hour` | Replaying past days in the Penalty Shootout |
+
+How the data is kept honest:
+
+- A weekly price counts only if the token traded within 60 minutes after the target time. A starter without one is replaced from the bench.
+- Pools that are too small, and price series with implausible jumps, are left out.
+- "Data by Coingecko API" is shown where the data appears.
+
+## How Solana is used
+
+| Use | Detail |
+|---|---|
+| Tokenized assets | Every playable asset is a Solana token, identified by its mint |
+| Wallet sign-in | The wallet signs a one-time message; no fee |
+| Gameweek receipt | Locking publishes a Memo `solgecko-draft:v4:<weekId>:<sha256>` covering the rules version, times, board with costs and every squad. `npm run verify` recomputes it |
+| Escrow program | [`program/`](program/), deployed to devnet at `7nnsdECv4bpnQ2fE17VG32q8s588JJSnzf7sRy5T8qMw`. Holds league stakes, pays only that league's stakers and the whole pot, and lets players reclaim stakes if nothing settles within 3 days of closing prices |
+| Purchases | Match packs and season passes are devnet transfers, checked on chain and usable once |
+
+Players still trust the app for the scores. The program is unaudited and not for real money.
+
+## Running a Gameweek
+
+Run inside `web/`. Gameweek dates are in `lib/week.json`.
 
 | Step | Command | Needs |
 |---|---|---|
 | Test the Solana receipt | `npm run smoke:solana` | Devnet SOL |
 | List Solana stock candidates | `npm run catalog` | Nothing |
 | Publish the board | `npm run board` | Key |
-| Lock saved squads and publish receipt (after cutoff) | `npm run lock` | Board, devnet SOL |
+| Lock squads and publish the receipt (after cutoff) | `npm run lock` | Board, devnet SOL |
 | Opening / closing prices | `npm run snapshot -- open` / `close` | Key, receipt |
 | Score | `npm run settle` | Both snapshots |
-| Pay staked leagues (after settle) | `npm run payout` | Funded escrow from stakes |
-| Deploy the website (after lock or settle) | `npm run build:vinext` then `npx wrangler deploy --config dist/server/wrangler.json` | Cloudflare login |
-| Update hosted tables | `npm run db:setup` | `.env.hosted` |
-| Refresh Penalty Shootout past days | `npm run replay` | Key, board |
+| Pay staked leagues | `npm run payout` | Stakes |
 | Check a receipt | `npm run verify -- gw2` | Receipt |
+| Rehearse a whole round quickly (about two hours) | `npm run rehearse` | Key, devnet SOL |
+| Refresh shootout days and the other asset markets | `npm run replay` | Key, board |
 
-- Gameweek dates live in `web/lib/week.json`.
-- Squads are saved to the database. With the local one, stop the app before `lock`.
 - Do not republish the board while drafting is open: saved squads may stop being valid.
-- The fee payer is created in `web/.keys/` on first use. The devnet RPC faucet is closed, so fund its printed address at https://faucet.solana.com.
-- Rebuild or restart the app after `board` or `lock`.
+- With the embedded database, stop the app before `lock` or `payout`.
+- The fee payer is created in `web/.keys/` on first use.
+- `lock` and `payout` also read `.env.hosted` if present, so they act on the hosted database.
 
-## Staked leagues
+## Hosting (Cloudflare Workers + Neon)
 
-Devnet only. Stakes are held by the escrow program in `program/` (`7nnsdECv4bpnQ2fE17VG32q8s588JJSnzf7sRy5T8qMw`).
+```
+cd web
+npm run db:setup          # needs DATABASE_URL in .env.hosted
+npm run build:vinext
+npx wrangler deploy --config dist/server/wrangler.json
+```
 
-- The host's first stake opens the league on chain; each member then stakes once, up to 10.
-- After the deadline the app's scoring authority (`web/.keys/escrow.json`) settles: it can only pay that league's stakers and must pay the whole pot. `npm run payout` does this after `settle`.
-- If nothing is settled within 3 days of the closing prices, each player can reclaim their own stake.
-- Players still trust the app for the scores. The program is unaudited and not for real money.
-
-Check the deployed program with `node --env-file-if-exists=.env scripts/escrow-smoke.ts`.
-
-## CoinGecko
-
-Endpoints: coin list with platforms (catalog), on-chain token price (quotes), on-chain token OHLCV (fantasy price history). Data by Coingecko API.
-
-## Solana
-
-The lock publishes a Memo `solgecko-draft:v4:<weekId>:<sha256>` on devnet, covering the rules version, times, board with fantasy costs and every squad with a nonce. `verify` recomputes the hash and checks the confirmed transaction.
+Set `COINGECKO_API_KEY`, `DATABASE_URL`, `SOLANA_RPC_URL`, `ESCROW_SECRET_KEY` and `TREASURY_SECRET_KEY` with `npx wrangler secret put`. The public devnet RPC refuses Cloudflare, so use a provider's devnet address. Change the domain in `wrangler.jsonc`.
 
 ## Current limits
 
-- Accounts use a team name; connecting a wallet is the only way back in on another device. There is no rate limiting yet.
-- Staked leagues use devnet SOL only.
-- Without `DATABASE_URL` the app uses an embedded database in `web/data/pg`, for local use only.
-- Scripts are run by hand; there is no persistent worker.
-- Catalog matching is by token name. Confirm mints against issuer lists and review for non-company assets.
-- Sector data is not available yet.
-- The leaderboard shows only the latest settled Gameweek (`web/lib/results.json`).
-- Scoring uses JavaScript numbers, not the decimal arithmetic the TRD calls for.
+- No rate limiting. A new team gets a new set of free matches.
+- Paid shootout matches count towards the shootout leaderboard.
+- Accounts use a team name; a connected wallet is the only way back in on another device.
+- Gameweek scripts are run by hand; there is no persistent worker, and the site is redeployed to show results.
+- The weekly leaderboard shows only the latest settled Gameweek.
+- The weekly game uses tokenized stocks only. ETF and pre-IPO pools are small because few tokens trade often.
+- Pre-IPO tokens are not shares in those companies.
+- Catalog matching is by token name; sector data is not available.
+
+## Planning documents
+
+[PRD](PRD.md), [TRD](TRD.md) and the [plan](IMPLEMENTATION_PLAN.md) record the original design. This README describes what is built.

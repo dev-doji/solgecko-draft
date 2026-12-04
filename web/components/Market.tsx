@@ -45,7 +45,8 @@ function Chart({ data, label }: { data: number[]; label: string }) {
   );
 }
 
-export function Market({ stocks, asOf, latestAt }: { stocks: Stock[]; asOf: string; latestAt: string | null }) {
+export function Market({ stocks, asOf, latestAt, game = "weekly" }: { stocks: Stock[]; asOf: string; latestAt: string | null; game?: "weekly" | "shootout" }) {
+  const weekly = game === "weekly";
   const [picked, setPicked] = useState<string | null>(null); // null shows the whole board
   const [query, setQuery] = useState("");
   const [order, setOrder] = useState("best");
@@ -76,7 +77,7 @@ export function Market({ stocks, asOf, latestAt }: { stocks: Stock[]; asOf: stri
   return (
     <>
       <dl className="stats">
-        <div><dt>Stocks on the board</dt><dd>{stocks.length}</dd></div>
+        <div><dt>{weekly ? "Stocks on the board" : "Tracked here"}</dt><dd>{stocks.length}</dd></div>
         <div><dt>Up / down, 4 weeks</dt><dd>{stocks.filter((x) => x.change > 0).length} / {stocks.filter((x) => x.change < 0).length}</dd></div>
         <div><dt>Average move</dt><dd><Change pct={average} /></dd></div>
         <div><dt>Best</dt><dd>{ranked[0].ticker} <Change pct={ranked[0].change} /></dd></div>
@@ -87,12 +88,12 @@ export function Market({ stocks, asOf, latestAt }: { stocks: Stock[]; asOf: stri
         <div className="breakdown" ref={detail}>
           <div className="breakdown-head">
             <div>
-              <h3>{s ? s.ticker : "The whole board"}</h3>
-              <p className="note">{s ? s.name : `Average of all ${stocks.length} stocks`}</p>
+              <h3>{s ? s.ticker : weekly ? "The whole board" : "Average of the group"}</h3>
+              <p className="note">{s ? s.name : `Average of all ${stocks.length}`}</p>
             </div>
-            {s && <button type="button" className="btn ghost" onClick={() => setPicked(null)}>Whole board</button>}
+            {s && <button type="button" className="btn ghost" onClick={() => setPicked(null)}>Show average</button>}
           </div>
-          <Chart key={picked ?? "all"} data={series} label={`${s ? s.name : "Average stock"}: 4-week change ${signed(series.at(-1)!)}`} />
+          <Chart key={picked ?? "all"} data={series} label={`${s ? s.name : "Average"}: 4-week change ${signed(series.at(-1)!)}`} />
           <p className="note">Daily closes, 4 weeks to {asOf}.</p>
           {s ? (
             <>
@@ -101,7 +102,7 @@ export function Market({ stocks, asOf, latestAt }: { stocks: Stock[]; asOf: stri
                 <div><dt>4 weeks</dt><dd><Change pct={s.change} /></dd></div>
                 <div><dt>Highest close</dt><dd>{signed(Math.max(...s.spark))}</dd></div>
                 <div><dt>Lowest close</dt><dd>{signed(Math.min(...s.spark))}</dd></div>
-                <div><dt>Fantasy cost</dt><dd>${s.cost}</dd></div>
+                {weekly && <div><dt>Fantasy cost</dt><dd>${s.cost}</dd></div>}
                 {s.issuer && <div><dt>Token issuer</dt><dd>{s.issuer}</dd></div>}
               </dl>
               {s.mint && (
@@ -111,14 +112,14 @@ export function Market({ stocks, asOf, latestAt }: { stocks: Stock[]; asOf: stri
               )}
             </>
           ) : (
-            <p className="note">Choose a stock to see its own chart and figures.</p>
+            <p className="note">Choose one from the list to see its own chart and figures.</p>
           )}
         </div>
 
         <div>
           <div className="filters">
             <label>
-              <span>Search company or ticker</span>
+              <span>Search name or ticker</span>
               <input type="search" value={query} onChange={(e) => { setQuery(e.target.value); setPage(0); }} />
             </label>
             <label>
@@ -144,14 +145,14 @@ export function Market({ stocks, asOf, latestAt }: { stocks: Stock[]; asOf: stri
               </li>
             ))}
           </ul>
-          {!list.length && <p className="status">No stocks match that search.</p>}
+          {!list.length && <p className="status">Nothing matches that search.</p>}
           <nav className="pager" aria-label="Market pages">
-            <span aria-live="polite">{list.length} stocks</span>
+            <span aria-live="polite">{list.length} listed</span>
             <button type="button" className="round" aria-label="Previous page" disabled={page === 0} onClick={() => setPage(page - 1)}>←</button>
             <span>Page {page + 1} of {pages}</span>
             <button type="button" className="round" aria-label="Next page" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>→</button>
           </nav>
-          <Link href="/draft" className="btn">Draft from these stocks ↗</Link>
+          <Link href={weekly ? "/draft" : "/shootout"} className="btn">{weekly ? "Draft from these stocks" : "Play these in a shootout"} ↗</Link>
         </div>
       </div>
     </>

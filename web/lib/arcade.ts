@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import type { Db } from "./db.ts";
 import { Rejected, type Team } from "./service.ts";
 import {
-  FREE_PER_DAY, match, over, pairs, PRODUCTS, shoot, shuffle, tally, WINDOWS,
+  FREE_PER_DAY, match, over, pairs, POINTS, PRODUCTS, shoot, shuffle, tally, WINDOWS,
   type Asset, type Day, type Level, type Match, type Pair, type Product, type Shot, type Window,
 } from "./shootout.ts";
 
@@ -41,6 +41,29 @@ const own = async (db: Db, team: Team, id: unknown) => {
   return row;
 };
 
+export type Standing = { name: string; points: number; won: number; drawn: number; lost: number; goals: number };
+
+/** Every team with a finished match, best first. */
+export async function leaderboard(db: Db, limit = 100): Promise<Standing[]> {
+  // ponytail: tallied in memory on each request; keep a running total in a table if matches reach the tens of thousands.
+  const rows = await db.query<{ alias: string; pairs: Pair[]; shots: Shot[] }>(
+    `SELECT t.alias, s.pairs, s.shots FROM shootouts s JOIN teams t ON t.id = s.team_id WHERE s.pairs IS NOT NULL`);
+  const table = new Map<string, Standing>();
+  for (const r of rows) {
+    if (!over(r.shots, r.pairs.length)) continue;
+    const { you, them } = tally(r.shots);
+    const result = you > them ? "won" : you < them ? "lost" : "drawn";
+    const line = table.get(r.alias) ?? { name: r.alias, points: 0, won: 0, drawn: 0, lost: 0, goals: 0 };
+    line[result]++;
+    line.points += POINTS[result];
+    line.goals += you - them;
+    table.set(r.alias, line);
+  }
+  return [...table.values()]
+    .sort((a, b) => b.points - a.points || b.goals - a.goals || a.name.localeCompare(b.name))
+    .slice(0, limit);
+}
+
 export async function status(db: Db, team: Team, now = Date.now()) {
   const today = new Date(now).toISOString().slice(0, 10);
   const [used] = await db.query<{ free: number; pack: number }>(
@@ -64,6 +87,7 @@ export async function status(db: Db, team: Team, now = Date.now()) {
     freeUsed: used.free,
     packLeft: Math.max(0, packs * PRODUCTS.pack.matches - used.pack),
     packUsed: used.pack,
+    packTotal: packs * PRODUCTS.pack.matches,
     passUntil: until > now ? new Date(until).toISOString() : null,
     record: {
       won: finished.filter((m) => m.you > m.them).length,

@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { Featured } from "@/components/Featured";
-import { Market } from "@/components/Market";
+import { Markets, type Group } from "@/components/Markets";
 import { PointsGuide } from "@/components/Points";
 import { DataNote, Shirt } from "@/components/ui";
+import assets from "@/lib/assets.json";
 import board from "@/lib/board.json";
-import { GAMEWEEK, STOCKS } from "@/lib/data";
+import { GAMEWEEK, STOCKS, type Stock } from "@/lib/data";
 import { BENCH, BUDGET, SQUAD, STARTERS } from "@/lib/game";
 import { latestPrices } from "@/lib/live";
+import { ASSET_NAMES } from "@/lib/shootout";
 import { IS_SAMPLE, ROUND, ROWS } from "@/lib/standings";
 
 // Latest prices are fetched on the server at most once every five minutes.
@@ -23,8 +25,14 @@ const STEPS: [string, string][] = [
 ];
 
 export default async function Home() {
-  const latest = await latestPrices();
-  const stocks = STOCKS.map((s) => ({ ...s, price: latest.prices[s.id] ?? s.price }));
+  // Ids carry the class, so the same ticker in two classes cannot share a price.
+  const others = (["etfs", "preipo", "memes"] as const).map((id) => ({
+    id,
+    items: assets[id].map((a): Stock => ({ ...a, id: `${id}:${a.ticker}`, sector: "", cost: 0, picked: 0, open: null, close: null })),
+  }));
+  const latest = await latestPrices(others.flatMap((g) => g.items));
+  const priced = (list: Stock[]) => list.map((s) => ({ ...s, price: latest.prices[s.id] ?? s.price }));
+  const stocks = priced(STOCKS);
   const published = (board as { publishedAt?: string } | null)?.publishedAt;
   const movers = [...stocks].sort((a, b) => Math.abs(b.change) - Math.abs(a.change)).slice(0, 6);
   const top = ROWS.slice(0, 4);
@@ -54,12 +62,28 @@ export default async function Home() {
         <h2 id="market">The <em className="green">market</em></h2>
         <DataNote />
         {latest.at && <p className="note">Latest prices fetched {time(latest.at)}.</p>}
-        <Market stocks={stocks} asOf={published ? day(published) : "the sample date"} latestAt={latest.at} />
+        <Markets
+          latestAt={latest.at}
+          groups={[
+            { id: "stocks", label: ASSET_NAMES.stocks, items: stocks, asOf: published ? day(published) : "the sample date", about: "The weekly game and the shootout." },
+            ...others.map((g): Group => ({
+              id: g.id,
+              label: ASSET_NAMES[g.id],
+              items: priced(g.items),
+              asOf: day(assets.generatedAt),
+              about: {
+                etfs: "Funds, gold, silver and oil as Solana tokens. Playable in the shootout.",
+                preipo: "Tokens tracking private companies. They are not shares in the company. Playable in the shootout.",
+                memes: "The long tail: they swing hard. Playable in the shootout, and not a suggestion to buy any.",
+              }[g.id],
+            })),
+          ]}
+        />
       </section>
 
       <section className="cell" id="how" aria-labelledby="how-title">
         <h2 id="how-title">How the <em className="purple swoosh">game</em> works</h2>
-        <p className="lede">Fantasy football, played with tokenized stocks on Solana: shares of companies such as NVIDIA that trade as tokens.</p>
+        <p className="lede">Fantasy football, played with assets that trade as tokens on Solana. The weekly game uses tokenized stocks such as NVIDIA. The Penalty Shootout adds ETFs, gold, pre-IPO companies and meme coins.</p>
         <ol className="steps">
           {STEPS.map(([title, text], i) => (
             <li key={title}><b className="num">{i + 1}</b><h3>{title}</h3><p>{text}</p></li>

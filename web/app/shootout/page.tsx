@@ -7,12 +7,11 @@ import { TeamPanel } from "@/components/Team";
 import { Change, DataNote, Shirt } from "@/components/ui";
 import type { status as Status, View } from "@/lib/arcade";
 import { STOCK } from "@/lib/data";
-import { BUDGET, FREE_PER_DAY, KICKS, tally, type Asset, type Level, type Window } from "@/lib/shootout";
+import { ASSET_NAMES, BUDGET, FREE_PER_DAY, KICKS, tally, type Asset, type Level, type Window } from "@/lib/shootout";
 
 type State = Awaited<ReturnType<typeof Status>>;
 
 const PAGE = 8;
-const ASSET_NAMES: Record<Asset, string> = { stocks: "Tokenized stocks", memes: "Meme coins" };
 const WINDOW_NAMES: Record<Window, string> = {
   day: "Whole session (14:00–21:00 UTC)",
   open: "Opening hour (14:00 UTC)",
@@ -95,9 +94,6 @@ export default function Shootout() {
 
   const left = state.freeLeft + state.packLeft;
   const canStart = !!state.passUntil || left > 0;
-  const allowance = state.passUntil
-    ? "Season pass: unlimited matches"
-    : `${state.freeLeft} free today${state.packLeft ? ` + ${state.packLeft} from packs` : ""}`;
 
   const started = !match.pool.length;
   const stock = Object.fromEntries(match.pool.map((s) => [s.ticker, s]));
@@ -109,7 +105,7 @@ export default function Shootout() {
   };
   const toggle = (t: string) => setPicks((p) => (p.includes(t) ? p.filter((x) => x !== t) : affordable(t) ? [...p, t] : p));
   const nameOf = (s: View["pool"][number]) => s.name ?? STOCK[s.ticker]?.name ?? "";
-  const thing = match.asset === "memes" ? "coin" : "stock";
+  const thing = match.asset === "stocks" ? "stock" : match.asset === "memes" ? "coin" : "token";
   const needle = query.trim().toLowerCase();
   const pool = match.pool
     .filter((s) => !needle || `${s.ticker} ${nameOf(s)}`.toLowerCase().includes(needle))
@@ -121,7 +117,24 @@ export default function Shootout() {
   return (
     <div className="page shootout">
       <h1>Penalty <em className="green">Shootout</em></h1>
-      <p className="allowance"><span className="tag">{allowance}</span> <Link href="/shootout/pass">Get more matches</Link></p>
+      <div className="usage" role="status">
+        {state.passUntil ? (
+          <p><b>Season pass:</b> unlimited matches</p>
+        ) : (
+          <>
+            <p><b>{state.freeLeft} of {FREE_PER_DAY}</b> free matches left today</p>
+            <meter min={0} max={FREE_PER_DAY} value={state.freeLeft} aria-label="Free matches left today" />
+            {state.packTotal > 0 && (
+              <p>{state.packLeft ? <><b>{state.packLeft}</b> pack matches left</> : <b>Your match packs are used up</b>}</p>
+            )}
+            {!canStart && <p className="out">You have no matches left.</p>}
+          </>
+        )}
+        <p className="links">
+          <Link href="/shootout/pass">{canStart ? "Get more matches" : "Buy more matches"}</Link>
+          <Link href="/leaderboard?game=shootout">Shootout leaderboard</Link>
+        </p>
+      </div>
       <p role="alert">{error}</p>
 
       {started ? (
@@ -165,9 +178,9 @@ export default function Shootout() {
         </div>
       ) : !canStart ? (
         <div className="verdict">
-          <h2>Full time for today</h2>
-          <p>You have played your {FREE_PER_DAY} free matches. More arrive at 00:00 UTC.</p>
-          <Link href="/shootout/pass" className="btn">Get more matches ↗</Link>
+          <h2>You&apos;re out of matches</h2>
+          <p>Buy a match pack or a season pass to keep playing, or come back after 00:00 UTC for {FREE_PER_DAY} more free ones.</p>
+          <Link href="/shootout/pass" className="btn">Buy more matches ↗</Link>
         </div>
       ) : (
         <>

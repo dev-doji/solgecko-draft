@@ -51,16 +51,22 @@ export async function dailyCloses(mint: string, days: number): Promise<[number, 
     .sort((a, b) => a[0] - b[0]);
 }
 
-/** Solana meme coins, busiest first, with their mint addresses. */
-export async function solanaMemeCoins(): Promise<{ symbol: string; name: string; mint: string }[]> {
+export type Token = { symbol: string; name: string; mint: string };
+
+/** The Solana tokens of one or more CoinGecko categories, busiest first. */
+export async function solanaTokens(categories: string[]): Promise<Token[]> {
   const all = await get<{ id: string; platforms?: { solana?: string } }[]>("/coins/list?include_platform=true");
   const mints = new Map(all.map((c) => [c.id, c.platforms?.solana]));
-  const top = await get<{ id: string; symbol: string; name: string }[]>(
-    "/coins/markets?vs_currency=usd&category=solana-meme-coins&order=volume_desc&per_page=100");
-  return top.flatMap((c) => {
-    const mint = mints.get(c.id);
-    return mint ? [{ symbol: c.symbol.toUpperCase(), name: c.name, mint }] : [];
-  });
+  const found: Token[] = [];
+  for (const category of categories) {
+    const top = await get<{ id: string; symbol: string; name: string }[]>(
+      `/coins/markets?vs_currency=usd&category=${category}&order=volume_desc&per_page=100`);
+    for (const c of top) {
+      const mint = mints.get(c.id);
+      if (mint && !found.some((t) => t.mint === mint)) found.push({ symbol: c.symbol.toUpperCase(), name: c.name, mint });
+    }
+  }
+  return found;
 }
 
 /** Hourly candles as [unix seconds, open, high, low, close, volume]. */
