@@ -161,9 +161,13 @@ blockquote { border-left: 4px solid var(--plum); padding-left: 14px; margin-top:
 .shirt.ghost text { fill: var(--muted); }
 
 /* Shared page */
-.page { padding: 28px clamp(14px, 3vw, 40px) 60px; max-width: 1440px; margin: 0 auto; }
+.page { padding: 28px clamp(14px, 3vw, 40px) 60px; max-width: 1120px; margin: 0 auto; }
 .page > h1 { margin-bottom: 18px; }
-.narrow { max-width: 880px; }
+.narrow { max-width: 760px; }
+/* Buttons and boxes stay as wide as what they hold, not the whole page. */
+.page .banner { width: fit-content; max-width: 100%; }
+.page .actions, .page .submit, .page .scoring { max-width: 440px; }
+.page .actions .btn, .page form .btn { align-self: flex-start; }
 .lede { margin: 0 0 16px; color: var(--muted); }
 .page-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 32px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
 .banner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; background: var(--plum); color: var(--paper); border-radius: 14px; padding: 14px 18px; margin: 12px 0; }
@@ -295,7 +299,7 @@ form { display: flex; flex-direction: column; gap: 10px; }
 }
 @media (min-width: 1100px) {
   .lanyards, .crosses { display: flex; }
-  .draft { grid-template-columns: minmax(0, 1fr) 420px; }
+  .draft { grid-template-columns: minmax(0, 1fr) 360px; }
   .draft .side { display: block; }
   .page-head .view { display: none; }
 }
